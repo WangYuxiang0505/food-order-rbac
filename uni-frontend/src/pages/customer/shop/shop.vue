@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { onLoad, onShow, onPullDownRefresh } from '@dcloudio/uni-app'
 import PageStatus from '@/components/page-status.vue'
+import SafeImage from '@/components/safe-image.vue'
 import { addCart, listCart, listDishes } from '@/api/customer'
 import { fenToYuan, isStockError } from '@/utils/format'
 import { loadPage } from '@/utils/load'
@@ -127,8 +128,13 @@ function openCart() {
     >
       <view v-for="dish in dishes" :key="dish.id" class="c-card" :class="{ 'c-card-warn': dish.stockTip }">
         <view class="c-row">
-          <text class="c-name">{{ dish.name }}</text>
-          <text class="c-price">¥{{ fenToYuan(dish.price) }}</text>
+          <safe-image :src="dish.image || ''" />
+          <view style="flex: 1;">
+            <view class="c-row">
+              <text class="c-name">{{ dish.name }}</text>
+              <text class="c-price">¥{{ fenToYuan(dish.price) }}</text>
+            </view>
+          </view>
         </view>
         <text v-if="dish.description" class="c-muted c-block">{{ dish.description }}</text>
         <view class="c-row" style="margin-top: 16rpx;">

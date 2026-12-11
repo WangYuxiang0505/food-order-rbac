@@ -1,15 +1,25 @@
 import { BASE_URL, LOGIN_PATH } from '../config'
 import { clearAuth, getToken } from './auth'
 
+const inflight = new Map()
+
 /**
- * 统一请求。成功时只把 data 交回去，调用方不用再拆 {code,msg,data}。
- * code 不是 0 会提示 msg；401 清登录态并回登录页。
+ * 写请求在返回前如果又来了一次完全相同的调用，复用同一次 Promise。
+ * 连点下单、连点改状态不会发出两笔。
+ * @param {string} method
+ * @param {{ url: string, data?: object }} options
+ * @returns {string}
+ */
+function requestKey(method, options) {
+  return `${method} ${options.url} ${JSON.stringify(options.data ?? {})}`
+}
+
+/**
+ * 真正发出 uni.request。成功只返回 data。
  * @param {{ url: string, method?: string, data?: object, header?: object, silent?: boolean }} options
- * url 是 /api 后面的路径，例如 /auth/login
- * silent 为 true 时不弹 toast，交给页面自己展示（列表加载失败用整页错误，避免和页面提示叠两层）
  * @returns {Promise<any>}
  */
-export function request(options) {
+function send(options) {
   const token = getToken()
   return new Promise((resolve, reject) => {
     uni.request({
@@ -51,4 +61,26 @@ export function request(options) {
       },
     })
   })
+}
+
+/**
+ * 统一请求。成功时只把 data 交回去，调用方不用再拆 {code,msg,data}。
+ * code 不是 0 会提示 msg；401 清登录态并回登录页。
+ * @param {{ url: string, method?: string, data?: object, header?: object, silent?: boolean }} options
+ * url 是 /api 后面的路径，例如 /auth/login
+ * silent 为 true 时不弹 toast，交给页面自己展示（列表加载失败用整页错误，避免和页面提示叠两层）
+ * @returns {Promise<any>}
+ */
+export function request(options) {
+  const method = (options.method || 'GET').toUpperCase()
+  if (method === 'GET') return send(options)
+  const key = requestKey(method, options)
+  const pending = inflight.get(key)
+  if (pending) return pending
+  const task = send(options)
+  inflight.set(key, task)
+  task.finally(() => {
+    if (inflight.get(key) === task) inflight.delete(key)
+  })
+  return task
 }

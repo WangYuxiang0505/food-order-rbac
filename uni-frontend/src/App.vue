@@ -1,5 +1,6 @@
 <script>
 import { redirectInitial } from './permission'
+import { reportPageError } from './utils/report'
 
 export default {
   onLaunch() {
@@ -8,6 +9,9 @@ export default {
   },
   onShow() {
     redirectInitial()
+  },
+  onError(err) {
+    reportPageError(err)
   },
 }
 </script>

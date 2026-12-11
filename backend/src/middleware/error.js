@@ -34,12 +34,36 @@ function formatZodError(err) {
 }
 
 /**
+ * 访问日志。不记请求体，避免把密码和 token 打进日志。
+ * @param {import('koa').Context} ctx
+ * @param {number} ms
+ */
+function logAccess(ctx, ms) {
+  const user = ctx.state && ctx.state.user
+  const userId = user && user.id ? user.id : '-'
+  const body = ctx.body
+  const code = body && typeof body.code === 'number' ? body.code : ctx.status
+  const line = `${ctx.method} ${ctx.path} ${ctx.status} code=${code} ${ms}ms user=${userId}`
+  if (ctx.status >= 500) {
+    console.error(line)
+    return
+  }
+  if (ctx.status >= 400) {
+    const msg = body && body.msg ? body.msg : ''
+    console.warn(line, msg)
+    return
+  }
+  console.log(line)
+}
+
+/**
  * 全局错误中间件。必须注册在所有业务中间件之前，否则下游 throw 接不住。
- * 成功体由 ctx.ok 写入；这里负责失败体，以及没有命中路由时的 404。
+ * 成功体由 ctx.ok 写入；这里负责失败体，以及没有命中路由时的 404。结束时写一行访问日志。
  * @param {import('koa').Context} ctx
  * @param {import('koa').Next} next
  */
 async function errorHandler(ctx, next) {
+  const started = Date.now()
   try {
     await next()
     // Koa 默认状态就是 404。只有真正没人写 body 时才补统一格式，避免覆盖已返回的响应
@@ -82,6 +106,8 @@ async function errorHandler(ctx, next) {
     console.error(err)
     ctx.status = 500
     ctx.body = { code: 500, msg: '服务器内部错误', data: null }
+  } finally {
+    logAccess(ctx, Date.now() - started)
   }
 }
 

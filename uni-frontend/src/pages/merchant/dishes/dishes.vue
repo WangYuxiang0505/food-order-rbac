@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { onLoad, onShow, onPullDownRefresh } from '@dcloudio/uni-app'
 import PageStatus from '@/components/page-status.vue'
+import SafeImage from '@/components/safe-image.vue'
 import { listMyShops, listShopDishes, removeDish, setDishStatus } from '@/api/merchant'
 import { getRole, getUser } from '@/utils/auth'
 import { confirmAction } from '@/utils/confirm'
@@ -140,7 +141,8 @@ async function remove(dish) {
         :class="{ 'c-off': dish.status === 'off' }"
       >
         <view class="c-row">
-          <text class="c-name">{{ dish.name }}</text>
+          <safe-image :src="dish.image || ''" />
+          <text class="c-name" style="flex: 1;">{{ dish.name }}</text>
           <text :class="dish.status === 'on' ? 'c-pill c-pill-done' : 'c-pill c-pill-cancel'">
             {{ dishStatusText(dish.status) }}
           </text>

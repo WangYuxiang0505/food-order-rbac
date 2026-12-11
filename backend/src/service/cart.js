@@ -1,6 +1,21 @@
 const { get, all, run } = require('../db')
 const { AppError } = require('../middleware/error')
 
+const MAX_QUANTITY = 99
+
+/**
+ * 服务层再挡一遍数量。校验中间件被绕过、或库里已有脏数据时，负数不能进扣库存。
+ * @param {number} quantity
+ */
+function assertQuantity(quantity) {
+  if (!Number.isInteger(quantity) || quantity < 1) {
+    throw new AppError('数量必须是正整数', 400, 400)
+  }
+  if (quantity > MAX_QUANTITY) {
+    throw new AppError('数量不能超过 99', 400, 400)
+  }
+}
+
 /**
  * @returns {string}
  */
@@ -51,7 +66,9 @@ function findSellableDish(dishId) {
  * @param {{ dishId: number, quantity: number }} input
  */
 function addCartItem(userId, input) {
+  assertQuantity(input.quantity)
   const dish = findSellableDish(input.dishId)
+  if (dish.stock < 1) throw new AppError('库存不足', 400, 400)
   const otherShop = get(
     'SELECT shop_id FROM cart WHERE user_id = ? AND shop_id != ? LIMIT 1',
     [userId, dish.shop_id],
@@ -74,11 +91,19 @@ function addCartItem(userId, input) {
       nextQuantity, timestamp, current.id, userId,
     ])
   } else {
-    run(
-      `INSERT INTO cart (user_id, shop_id, dish_id, quantity, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-      [userId, dish.shop_id, dish.id, nextQuantity, timestamp, timestamp],
-    )
+    try {
+      run(
+        `INSERT INTO cart (user_id, shop_id, dish_id, quantity, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [userId, dish.shop_id, dish.id, nextQuantity, timestamp, timestamp],
+      )
+    } catch (err) {
+      // 同一道菜的唯一索引。两个加购请求叠在一起时，后一个不要打成 500
+      if (err && err.code === 'SQLITE_CONSTRAINT_UNIQUE') {
+        throw new AppError('请勿重复提交', 409, 409)
+      }
+      throw err
+    }
   }
   return get(
     `SELECT c.id, c.shop_id AS shopId, c.dish_id AS dishId, d.name AS dishName,
@@ -97,6 +122,7 @@ function addCartItem(userId, input) {
  * @param {number} quantity
  */
 function updateCartQuantity(userId, cartId, quantity) {
+  assertQuantity(quantity)
   const line = get(
     `SELECT c.id, c.dish_id, d.stock, d.status, s.status AS shop_status
      FROM cart c

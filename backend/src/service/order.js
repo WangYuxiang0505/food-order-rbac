@@ -1,5 +1,10 @@
 const { get, all, run, transactionImmediate } = require('../db')
 const { AppError } = require('../middleware/error')
+const { singleFlight } = require('./lock')
+
+const MAX_QUANTITY = 99
+const REPEAT_WINDOW_MS = 3000
+const recentPlace = new Map()
 
 const STATUS_LABEL = {
   pending: '待接单',
@@ -147,6 +152,13 @@ function placeOrder(userId, remark) {
     )
     if (lines.length === 0) throw new AppError('购物车是空的', 400, 400)
 
+    for (const line of lines) {
+      // 负数会被写成 stock = stock - (负数)，库存不减反增，必须在扣减前丢掉
+      if (!Number.isInteger(line.quantity) || line.quantity < 1 || line.quantity > MAX_QUANTITY) {
+        throw new AppError('购物车数量不合法', 400, 400)
+      }
+    }
+
     const shopId = lines[0].shop_id
     if (lines.some((line) => line.shop_id !== shopId)) {
       throw new AppError('购物车不能同时包含多家店铺', 400, 400)
@@ -197,8 +209,21 @@ function placeOrder(userId, remark) {
  * @param {string} remark
  */
 function createOrder(user, remark) {
-  const orderId = placeOrder(user.id, remark)
-  return getOrder(orderId, user)
+  return singleFlight(`order:${user.id}`, () => {
+    const recent = recentPlace.get(user.id)
+    let orderId
+    try {
+      orderId = placeOrder(user.id, remark)
+    } catch (err) {
+      // 连点下单时，第一笔已经清空购物车。这时不要再报「购物车是空的」
+      if (err instanceof AppError && err.message === '购物车是空的' && recent && Date.now() - recent.at < REPEAT_WINDOW_MS) {
+        throw new AppError('请勿重复提交', 409, 409)
+      }
+      throw err
+    }
+    recentPlace.set(user.id, { at: Date.now(), orderId })
+    return getOrder(orderId, user)
+  })
 }
 
 /**
@@ -212,6 +237,7 @@ function restoreStock(orderId, timestamp) {
     [orderId],
   )
   for (const item of items) {
+    if (!Number.isInteger(item.quantity) || item.quantity < 1) continue
     run(
       'UPDATE dish SET stock = stock + ?, updated_at = ? WHERE id = ?',
       [item.quantity, timestamp, item.dish_id],
@@ -226,22 +252,30 @@ function restoreStock(orderId, timestamp) {
  * @param {string} nextStatus
  */
 function changeOrderStatus(orderId, user, nextStatus) {
-  transactionImmediate(() => {
-    const row = get('SELECT id, shop_id, status FROM "order" WHERE id = ?', [orderId])
-    if (!row || !user.shopIds.includes(row.shop_id)) {
-      throw new AppError('订单不存在', 404, 404)
-    }
-    const allowed = MERCHANT_TRANSITIONS[row.status] || []
-    if (!allowed.includes(nextStatus)) {
-      const from = STATUS_LABEL[row.status] || row.status
-      const to = STATUS_LABEL[nextStatus] || nextStatus
-      throw new AppError(`不能从「${from}」改为「${to}」`, 400, 400)
-    }
-    const timestamp = now()
-    if (nextStatus === 'cancelled') restoreStock(orderId, timestamp)
-    run('UPDATE "order" SET status = ?, updated_at = ? WHERE id = ?', [nextStatus, timestamp, orderId])
+  if (!Object.prototype.hasOwnProperty.call(STATUS_LABEL, nextStatus)) {
+    throw new AppError('订单状态不合法', 400, 400)
+  }
+  return singleFlight(`status:${orderId}`, () => {
+    transactionImmediate(() => {
+      const row = get('SELECT id, shop_id, status FROM "order" WHERE id = ?', [orderId])
+      if (!row || !user.shopIds.includes(row.shop_id)) {
+        throw new AppError('订单不存在', 404, 404)
+      }
+      if (row.status === nextStatus) {
+        throw new AppError('请勿重复提交', 409, 409)
+      }
+      const allowed = MERCHANT_TRANSITIONS[row.status] || []
+      if (!allowed.includes(nextStatus)) {
+        const from = STATUS_LABEL[row.status] || row.status
+        const to = STATUS_LABEL[nextStatus] || nextStatus
+        throw new AppError(`不能从「${from}」改为「${to}」`, 400, 400)
+      }
+      const timestamp = now()
+      if (nextStatus === 'cancelled') restoreStock(orderId, timestamp)
+      run('UPDATE "order" SET status = ?, updated_at = ? WHERE id = ?', [nextStatus, timestamp, orderId])
+    })
+    return getOrder(orderId, user)
   })
-  return getOrder(orderId, user)
 }
 
 module.exports = {
