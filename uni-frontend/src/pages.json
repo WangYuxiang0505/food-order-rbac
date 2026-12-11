@@ -1,0 +1,73 @@
+{
+  "pages": [
+    {
+      "path": "pages/login/login",
+      "style": {
+        "navigationBarTitleText": "登录"
+      }
+    }
+  ],
+  "subPackages": [
+    {
+      "root": "pages/customer",
+      "pages": [
+        {
+          "path": "home/home",
+          "style": { "navigationBarTitleText": "点单" }
+        },
+        {
+          "path": "cart/cart",
+          "style": { "navigationBarTitleText": "购物车" }
+        },
+        {
+          "path": "orders/orders",
+          "style": { "navigationBarTitleText": "我的订单" }
+        }
+      ]
+    },
+    {
+      "root": "pages/merchant",
+      "pages": [
+        {
+          "path": "home/home",
+          "style": { "navigationBarTitleText": "商家后台" }
+        },
+        {
+          "path": "dishes/dishes",
+          "style": { "navigationBarTitleText": "菜品管理" }
+        },
+        {
+          "path": "orders/orders",
+          "style": { "navigationBarTitleText": "店铺订单" }
+        }
+      ]
+    },
+    {
+      "root": "pages/admin",
+      "pages": [
+        {
+          "path": "home/home",
+          "style": { "navigationBarTitleText": "运维后台" }
+        },
+        {
+          "path": "shops/shops",
+          "style": { "navigationBarTitleText": "全部店铺" }
+        },
+        {
+          "path": "orders/orders",
+          "style": { "navigationBarTitleText": "全部订单" }
+        },
+        {
+          "path": "merchants/merchants",
+          "style": { "navigationBarTitleText": "商家账号" }
+        }
+      ]
+    }
+  ],
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "点单",
+    "navigationBarBackgroundColor": "#F8F8F8",
+    "backgroundColor": "#F8F8F8"
+  }
+}
