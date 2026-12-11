@@ -28,7 +28,68 @@ function closeDb() {
   if (db.open) db.close()
 }
 
+/**
+ * better-sqlite3 在不需要参数时不接受空数组，这里统一消化掉。
+ * @param {unknown[] | undefined} params
+ * @returns {unknown[]}
+ */
+function bind(params) {
+  return params && params.length ? params : []
+}
+
+/**
+ * 执行 INSERT / UPDATE / DELETE。
+ * 返回值里的 changes 是影响行数，lastInsertRowid 是本次自增主键。
+ * @param {string} sql
+ * @param {unknown[]} [params]
+ * @returns {import('better-sqlite3').RunResult}
+ */
+function run(sql, params) {
+  const values = bind(params)
+  const stmt = db.prepare(sql)
+  return values.length ? stmt.run(values) : stmt.run()
+}
+
+/**
+ * 查一行。没有记录时返回 undefined，由调用方决定是抛错还是当成未登录、未找到。
+ * @param {string} sql
+ * @param {unknown[]} [params]
+ * @returns {unknown}
+ */
+function get(sql, params) {
+  const values = bind(params)
+  const stmt = db.prepare(sql)
+  return values.length ? stmt.get(values) : stmt.get()
+}
+
+/**
+ * 查多行。没有记录时返回空数组，而不是 null。
+ * @param {string} sql
+ * @param {unknown[]} [params]
+ * @returns {unknown[]}
+ */
+function all(sql, params) {
+  const values = bind(params)
+  const stmt = db.prepare(sql)
+  return values.length ? stmt.all(values) : stmt.all()
+}
+
+/**
+ * 同步事务。fn 里只能写同步的 SQL，抛错会整批回滚。
+ * better-sqlite3 遇到嵌套调用会自动降成 savepoint，建表脚本里不要再手动 BEGIN。
+ * @template T
+ * @param {() => T} fn
+ * @returns {T}
+ */
+function transaction(fn) {
+  return db.transaction(fn)()
+}
+
 module.exports = {
   db,
   closeDb,
+  run,
+  get,
+  all,
+  transaction,
 }
