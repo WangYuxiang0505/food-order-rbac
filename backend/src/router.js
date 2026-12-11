@@ -7,11 +7,13 @@ const { shopIdParamSchema } = require('./schema/shop')
 const { dishParamsSchema, createDishBodySchema, updateDishBodySchema, dishStatusBodySchema } = require('./schema/dish')
 const { cartIdParamSchema, addCartBodySchema, updateCartBodySchema } = require('./schema/cart')
 const { orderIdParamSchema, orderListQuerySchema, placeOrderBodySchema, orderStatusBodySchema } = require('./schema/order')
+const { createMerchantBodySchema, adminShopQuerySchema } = require('./schema/admin')
 const authController = require('./controller/auth')
 const shopController = require('./controller/shop')
 const dishController = require('./controller/dish')
 const cartController = require('./controller/cart')
 const orderController = require('./controller/order')
+const adminController = require('./controller/admin')
 
 /**
  * 业务路由。店铺和菜品都要先登录，再按角色决定能不能看、能不能改。
@@ -154,6 +156,36 @@ function createRouter() {
     validate({ params: orderIdParamSchema, query: emptyQuerySchema }),
     orderController.detail,
   )
+  // 运维专属。顾客和商家即使登录了也进不来
+  router.get(
+    '/admin/overview',
+    authenticate,
+    requireRole('admin'),
+    validate({ query: emptyQuerySchema }),
+    adminController.overview,
+  )
+  router.get(
+    '/admin/shops',
+    authenticate,
+    requireRole('admin'),
+    validate({ query: adminShopQuerySchema }),
+    adminController.shops,
+  )
+  router.get(
+    '/admin/orders',
+    authenticate,
+    requireRole('admin'),
+    validate({ query: orderListQuerySchema }),
+    adminController.orders,
+  )
+  router.post(
+    '/admin/merchants',
+    authenticate,
+    requireRole('admin'),
+    validate({ body: createMerchantBodySchema }),
+    adminController.createMerchant,
+  )
+
   // 改状态只允许商家。是不是本店订单、能不能这样跳，在服务里用状态机判断
   router.patch(
     '/orders/:orderId/status',
