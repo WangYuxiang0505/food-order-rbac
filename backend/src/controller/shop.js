@@ -1,5 +1,14 @@
 const { AppError } = require('../middleware/error')
-const { findShopById } = require('../service/shop')
+const { findShopById, listShops } = require('../service/shop')
+
+/**
+ * GET /api/shops
+ * 可见范围由 listShops 按 ctx.state.user.role 决定，查询串不允许额外筛选。
+ * @param {import('koa').Context} ctx
+ */
+async function list(ctx) {
+  ctx.ok(listShops(ctx.state.user))
+}
 
 /**
  * GET /api/shops/:shopId
@@ -15,5 +24,6 @@ async function detail(ctx) {
 }
 
 module.exports = {
+  list,
   detail,
 }

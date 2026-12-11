@@ -1,11 +1,9 @@
 const { z } = require('zod')
+const { positiveInt } = require('./common')
 
-// 路径和查询串里的 id 都是字符串，coerce 后再限制为正整数
+// 路径里的店铺 id 是字符串，先转成正整数再交给店主校验
 const shopIdParamSchema = z.object({
-  shopId: z.coerce
-    .number({ error: '店铺 id 必须是正整数' })
-    .int('店铺 id 必须是正整数')
-    .positive('店铺 id 必须是正整数'),
+  shopId: positiveInt('店铺 id 必须是正整数'),
 })
 
 module.exports = {

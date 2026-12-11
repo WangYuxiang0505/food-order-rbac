@@ -88,8 +88,24 @@ function requireShopOwner(resolveShopId) {
   }
 }
 
+/**
+ * 顾客、运维走读接口时不按店主拦截；商家仍然只能碰自己的店。
+ * 写接口不要用这个，写操作应先 requireRole('merchant') 再 requireShopOwner。
+ * @param {(ctx: import('koa').Context) => number | string} resolveShopId
+ */
+function requireShopOwnerForMerchant(resolveShopId) {
+  const ownerOnly = requireShopOwner(resolveShopId)
+  return async function merchantShopOnly(ctx, next) {
+    if (ctx.state.user && ctx.state.user.role === 'merchant') {
+      return ownerOnly(ctx, next)
+    }
+    await next()
+  }
+}
+
 module.exports = {
   authenticate,
   requireRole,
   requireShopOwner,
+  requireShopOwnerForMerchant,
 }
