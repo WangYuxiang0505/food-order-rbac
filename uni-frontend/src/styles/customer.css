@@ -63,3 +63,7 @@
   margin-bottom: 20rpx;
 }
 .c-textarea { min-height: 140rpx; width: 100%; box-sizing: border-box; }
+.c-label { display: block; margin: 8rpx 0; color: #666; font-size: 24rpx; }
+.c-field-error { border-color: #ffccc7; }
+.c-btn + .c-btn { margin-left: 16rpx; }
+.c-off { opacity: 0.55; }

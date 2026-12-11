@@ -42,15 +42,27 @@
       "pages": [
         {
           "path": "home/home",
-          "style": { "navigationBarTitleText": "商家后台" }
+          "style": { "navigationBarTitleText": "商家后台", "enablePullDownRefresh": true }
         },
         {
           "path": "dishes/dishes",
-          "style": { "navigationBarTitleText": "菜品管理" }
+          "style": { "navigationBarTitleText": "菜品管理", "enablePullDownRefresh": true }
+        },
+        {
+          "path": "dish/dish",
+          "style": { "navigationBarTitleText": "菜品" }
         },
         {
           "path": "orders/orders",
-          "style": { "navigationBarTitleText": "店铺订单" }
+          "style": { "navigationBarTitleText": "店铺订单", "enablePullDownRefresh": true }
+        },
+        {
+          "path": "order/order",
+          "style": { "navigationBarTitleText": "订单详情", "enablePullDownRefresh": true }
+        },
+        {
+          "path": "shop/shop",
+          "style": { "navigationBarTitleText": "店铺信息", "enablePullDownRefresh": true }
         }
       ]
     },
@@ -59,19 +71,23 @@
       "pages": [
         {
           "path": "home/home",
-          "style": { "navigationBarTitleText": "运维后台" }
+          "style": { "navigationBarTitleText": "运维后台", "enablePullDownRefresh": true }
         },
         {
           "path": "shops/shops",
-          "style": { "navigationBarTitleText": "全部店铺" }
+          "style": { "navigationBarTitleText": "全部店铺", "enablePullDownRefresh": true }
         },
         {
           "path": "orders/orders",
-          "style": { "navigationBarTitleText": "全部订单" }
+          "style": { "navigationBarTitleText": "全部订单", "enablePullDownRefresh": true }
+        },
+        {
+          "path": "order/order",
+          "style": { "navigationBarTitleText": "订单详情", "enablePullDownRefresh": true }
         },
         {
           "path": "merchants/merchants",
-          "style": { "navigationBarTitleText": "商家账号" }
+          "style": { "navigationBarTitleText": "商家账号", "enablePullDownRefresh": true }
         }
       ]
     }
