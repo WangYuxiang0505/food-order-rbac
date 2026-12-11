@@ -13,15 +13,27 @@
       "pages": [
         {
           "path": "home/home",
-          "style": { "navigationBarTitleText": "点单" }
+          "style": { "navigationBarTitleText": "点单", "enablePullDownRefresh": true }
+        },
+        {
+          "path": "shop/shop",
+          "style": { "navigationBarTitleText": "菜单", "enablePullDownRefresh": true }
         },
         {
           "path": "cart/cart",
-          "style": { "navigationBarTitleText": "购物车" }
+          "style": { "navigationBarTitleText": "购物车", "enablePullDownRefresh": true }
+        },
+        {
+          "path": "checkout/checkout",
+          "style": { "navigationBarTitleText": "确认下单", "enablePullDownRefresh": true }
         },
         {
           "path": "orders/orders",
-          "style": { "navigationBarTitleText": "我的订单" }
+          "style": { "navigationBarTitleText": "我的订单", "enablePullDownRefresh": true }
+        },
+        {
+          "path": "order/order",
+          "style": { "navigationBarTitleText": "订单详情", "enablePullDownRefresh": true }
         }
       ]
     },

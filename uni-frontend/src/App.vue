@@ -13,5 +13,6 @@ export default {
 </script>
 
 <style>
-page { background: #f6f7f9; color: #222; }
+@import './styles/customer.css';
+page { background: #f6f7f9; color: #222; font-size: 28rpx; }
 </style>

@@ -1,0 +1,65 @@
+.c-page { padding: 24rpx 24rpx 180rpx; }
+.c-card { background: #fff; border-radius: 16rpx; padding: 24rpx; margin-bottom: 20rpx; }
+.c-card-warn { box-shadow: inset 0 0 0 2rpx #ffccc7; }
+.c-row { display: flex; align-items: center; justify-content: space-between; }
+.c-title { display: block; font-size: 36rpx; font-weight: 600; }
+.c-name { font-size: 30rpx; font-weight: 600; }
+.c-muted { color: #888; font-size: 24rpx; }
+.c-block { display: block; }
+.c-price { color: #e85d04; font-weight: 600; }
+.c-warn { display: block; color: #d4380d; font-size: 24rpx; margin-top: 12rpx; }
+.c-btn { background: #e85d04; color: #fff; border-radius: 12rpx; font-size: 28rpx; line-height: 2.2; padding: 0 28rpx; }
+.c-btn::after { border: none; }
+.c-btn[disabled] { background: #d9d9d9; color: #fff; }
+.c-btn-ghost { background: #fff; color: #555; }
+.c-btn-ghost::after { border: 1px solid #ddd; }
+.c-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16rpx 24rpx calc(16rpx + env(safe-area-inset-bottom));
+  box-shadow: 0 -4rpx 16rpx rgba(0, 0, 0, 0.06);
+}
+.c-state { padding: 80rpx 24rpx; text-align: center; }
+.c-retry { margin-top: 24rpx; }
+.c-links { margin: 16rpx 0 28rpx; }
+.c-link { color: #e85d04; font-size: 26rpx; margin-right: 28rpx; }
+.c-stepper { display: flex; align-items: center; }
+.c-step {
+  width: 48rpx;
+  height: 48rpx;
+  line-height: 48rpx;
+  text-align: center;
+  background: #f4f4f4;
+  border-radius: 8rpx;
+}
+.c-qty { min-width: 48rpx; text-align: center; }
+.c-tabs { white-space: nowrap; margin-bottom: 20rpx; }
+.c-tab {
+  display: inline-block;
+  padding: 10rpx 22rpx;
+  margin-right: 12rpx;
+  border-radius: 999rpx;
+  background: #fff;
+  color: #666;
+  font-size: 24rpx;
+}
+.c-tab-on { background: #e85d04; color: #fff; }
+.c-pill { font-size: 22rpx; padding: 4rpx 14rpx; border-radius: 999rpx; background: #fff7e6; color: #d46b08; }
+.c-pill-done { background: #f6ffed; color: #389e0d; }
+.c-pill-cancel { background: #f5f5f5; color: #999; }
+.c-field {
+  width: 100%;
+  box-sizing: border-box;
+  background: #fff;
+  border: 1px solid #eee;
+  border-radius: 12rpx;
+  padding: 20rpx;
+  margin-bottom: 20rpx;
+}
+.c-textarea { min-height: 140rpx; width: 100%; box-sizing: border-box; }

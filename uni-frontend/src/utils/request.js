@@ -4,8 +4,9 @@ import { clearAuth, getToken } from './auth'
 /**
  * 统一请求。成功时只把 data 交回去，调用方不用再拆 {code,msg,data}。
  * code 不是 0 会提示 msg；401 清登录态并回登录页。
- * @param {{ url: string, method?: string, data?: object, header?: object }} options
+ * @param {{ url: string, method?: string, data?: object, header?: object, silent?: boolean }} options
  * url 是 /api 后面的路径，例如 /auth/login
+ * silent 为 true 时不弹 toast，交给页面自己展示（列表加载失败用整页错误，避免和页面提示叠两层）
  * @returns {Promise<any>}
  */
 export function request(options) {
@@ -24,7 +25,7 @@ export function request(options) {
       success(res) {
         const body = res.data
         if (!body || typeof body.code !== 'number') {
-          uni.showToast({ title: '响应格式错误', icon: 'none' })
+          if (!options.silent) uni.showToast({ title: '响应格式错误', icon: 'none' })
           reject(new Error('响应格式错误'))
           return
         }
@@ -40,11 +41,12 @@ export function request(options) {
           reject(Object.assign(new Error(body.msg || '请重新登录'), { code: 401 }))
           return
         }
-        uni.showToast({ title: body.msg || '请求失败', icon: 'none' })
+        // 401 仍然要提示并跳登录，不看 silent。业务错误才允许页面自己接住
+        if (!options.silent) uni.showToast({ title: body.msg || '请求失败', icon: 'none' })
         reject(Object.assign(new Error(body.msg || '请求失败'), { code: body.code }))
       },
       fail() {
-        uni.showToast({ title: '网络异常', icon: 'none' })
+        if (!options.silent) uni.showToast({ title: '网络异常', icon: 'none' })
         reject(new Error('网络异常'))
       },
     })
