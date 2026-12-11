@@ -16,6 +16,8 @@ function openDatabase() {
   db.pragma('foreign_keys = ON')
   // WAL 让读不被单条写事务堵住，适合点单这种读多写少的访问
   db.pragma('journal_mode = WAL')
+  // 下单会抢写锁。等到 5 秒，避免另一单还没提交时直接失败
+  db.pragma('busy_timeout = 5000')
   return db
 }
 
@@ -85,6 +87,17 @@ function transaction(fn) {
   return db.transaction(fn)()
 }
 
+/**
+ * 一开始就申请写锁的事务。下单扣库存用它。
+ * 默认的 deferred 会先读库存再升级写锁，两个请求可能读到同一份库存。
+ * @template T
+ * @param {() => T} fn
+ * @returns {T}
+ */
+function transactionImmediate(fn) {
+  return db.transaction(fn).immediate()
+}
+
 module.exports = {
   db,
   closeDb,
@@ -92,4 +105,5 @@ module.exports = {
   get,
   all,
   transaction,
+  transactionImmediate,
 }

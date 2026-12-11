@@ -2,7 +2,7 @@ const { get, all, run } = require('../db')
 const { AppError } = require('../middleware/error')
 const { findShopById } = require('./shop')
 
-const DISH_COLUMNS = 'id, shop_id AS shopId, name, price, description, status'
+const DISH_COLUMNS = 'id, shop_id AS shopId, name, price, stock, description, status'
 
 /**
  * @returns {string} UTC ISO8601
@@ -102,7 +102,7 @@ function getDish(shopId, dishId, user) {
 /**
  * 新菜默认在售。同店菜名重复时唯一索引会失败，转成业务错误。
  * @param {number} shopId
- * @param {{ name: string, price: number, description: string }} input
+ * @param {{ name: string, price: number, stock?: number, description: string }} input
  */
 function createDish(shopId, input) {
   const shop = findShopById(shopId)
@@ -111,11 +111,13 @@ function createDish(shopId, input) {
   }
 
   const timestamp = now()
+  // 没传库存时给 100，和建表默认值一致，避免新菜库存为 0 无法下单
+  const stock = input.stock === undefined ? 100 : input.stock
   try {
     const result = run(
-      `INSERT INTO dish (shop_id, name, price, description, status, created_at, updated_at)
-       VALUES (?, ?, ?, ?, 'on', ?, ?)`,
-      [shopId, input.name, input.price, input.description, timestamp, timestamp],
+      `INSERT INTO dish (shop_id, name, price, stock, description, status, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, 'on', ?, ?)`,
+      [shopId, input.name, input.price, stock, input.description, timestamp, timestamp],
     )
     return findDishInShop(shopId, Number(result.lastInsertRowid))
   } catch (err) {
@@ -130,20 +132,21 @@ function createDish(shopId, input) {
  * 只改传入的字段。调用前 schema 已保证至少有一项。
  * @param {number} shopId
  * @param {number} dishId
- * @param {{ name?: string, price?: number, description?: string }} input
+ * @param {{ name?: string, price?: number, stock?: number, description?: string }} input
  */
 function updateDish(shopId, dishId, input) {
   const current = findDishInShop(shopId, dishId)
   const next = {
     name: input.name === undefined ? current.name : input.name,
     price: input.price === undefined ? current.price : input.price,
+    stock: input.stock === undefined ? current.stock : input.stock,
     description: input.description === undefined ? current.description : input.description,
   }
 
   try {
     run(
-      `UPDATE dish SET name = ?, price = ?, description = ?, updated_at = ? WHERE id = ?`,
-      [next.name, next.price, next.description, now(), dishId],
+      `UPDATE dish SET name = ?, price = ?, stock = ?, description = ?, updated_at = ? WHERE id = ?`,
+      [next.name, next.price, next.stock, next.description, now(), dishId],
     )
   } catch (err) {
     if (isConstraint(err, 'unique')) {

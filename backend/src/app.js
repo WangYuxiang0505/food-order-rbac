@@ -4,6 +4,10 @@ const convert = require('koa-convert')
 const bodyParser = require('koa-bodyparser')
 const config = require('./config')
 const { closeDb } = require('./db')
+const { migrate } = require('./db/schema')
+
+// 启动时补表结构。已有库不会重建，只会补上后来新增的列（例如菜品库存）
+migrate()
 const { AppError, errorHandler } = require('./middleware/error')
 const { responseHandler } = require('./middleware/response')
 const router = require('./router')

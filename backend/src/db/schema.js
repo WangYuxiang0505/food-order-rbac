@@ -53,6 +53,7 @@ const DDL = [
     shop_id INTEGER NOT NULL, -- 所属店铺。商家改菜前要先确认这家店的 owner_user_id 是自己
     name TEXT NOT NULL, -- 菜名
     price INTEGER NOT NULL CHECK (price >= 0), -- 单价，单位是分。不用 REAL，避免 0.1 元累加误差
+    stock INTEGER NOT NULL DEFAULT 100 CHECK (stock >= 0), -- 剩余库存。下单时在事务里用 stock >= 数量 扣减，防止超卖
     description TEXT NOT NULL DEFAULT '', -- 简介，可空字符串
     status TEXT NOT NULL DEFAULT 'on' CHECK (status IN ('on', 'off')), -- on 在售，off 下架。下架后不出现在点单列表
     created_at TEXT NOT NULL,
@@ -149,11 +150,23 @@ const DDL = [
  * 建表、索引、店主约束。整段包在一个事务里，中途失败不会留下半套表。
  * 语句都是 IF NOT EXISTS，重复执行不会清掉已有数据。
  */
+/**
+ * 已有库的 dish 是早先建的，CREATE IF NOT EXISTS 不会补新列。
+ * 没有 stock 时再 ALTER。默认 100，避免老菜品一上线就因为库存 0 无法下单。
+ */
+function ensureDishStock() {
+  const columns = db.prepare('PRAGMA table_info(dish)').all()
+  const hasStock = columns.some((column) => column.name === 'stock')
+  if (hasStock) return
+  db.exec('ALTER TABLE dish ADD COLUMN stock INTEGER NOT NULL DEFAULT 100 CHECK (stock >= 0)')
+}
+
 function migrate() {
   transaction(() => {
     for (const sql of DDL) {
       db.exec(sql)
     }
+    ensureDishStock()
   })
 }
 

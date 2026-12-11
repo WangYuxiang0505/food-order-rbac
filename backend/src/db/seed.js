@@ -23,12 +23,12 @@ const SHOP = {
   phone: '010-00000000',
 }
 
-// price 单位是分，和 dish.price 一致
+// price 单位是分，stock 是可售份数，和 dish 表一致
 const DISHES = [
-  { name: '番茄鸡蛋面', price: 1800, description: '番茄鸡蛋打卤，配一碗面' },
-  { name: '红烧牛肉饭', price: 2600, description: '牛肉烧软，配米饭' },
-  { name: '紫菜蛋花汤', price: 600, description: '清汤，紫菜和蛋花' },
-  { name: '可乐', price: 400, description: '冰镇可乐' },
+  { name: '番茄鸡蛋面', price: 1800, stock: 100, description: '番茄鸡蛋打卤，配一碗面' },
+  { name: '红烧牛肉饭', price: 2600, stock: 100, description: '牛肉烧软，配米饭' },
+  { name: '紫菜蛋花汤', price: 600, stock: 100, description: '清汤，紫菜和蛋花' },
+  { name: '可乐', price: 400, stock: 100, description: '冰镇可乐' },
 ]
 
 /**
@@ -106,10 +106,10 @@ function ensureShop(ownerUserId) {
 function ensureDish(shopId, dish) {
   const timestamp = now()
   run(
-    `INSERT INTO dish (shop_id, name, price, description, status, created_at, updated_at)
-     VALUES (?, ?, ?, ?, 'on', ?, ?)
+    `INSERT INTO dish (shop_id, name, price, stock, description, status, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, 'on', ?, ?)
      ON CONFLICT(shop_id, name) DO NOTHING`,
-    [shopId, dish.name, dish.price, dish.description, timestamp, timestamp],
+    [shopId, dish.name, dish.price, dish.stock, dish.description, timestamp, timestamp],
   )
 }
 
