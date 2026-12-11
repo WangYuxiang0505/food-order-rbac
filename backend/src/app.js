@@ -1,5 +1,4 @@
 const Koa = require('koa')
-const Router = require('koa-router')
 const cors = require('koa-cors')
 const convert = require('koa-convert')
 const bodyParser = require('koa-bodyparser')
@@ -7,10 +6,9 @@ const config = require('./config')
 const { closeDb } = require('./db')
 const { AppError, errorHandler } = require('./middleware/error')
 const { responseHandler } = require('./middleware/response')
+const router = require('./router')
 
 const app = new Koa()
-// 只挂空路由。业务接口后续再注册到这个 router 上，基建阶段不写具体路径
-const router = new Router()
 
 // 错误中间件必须在最外层，bodyparser、路由抛出的异常才能被收成 {code,msg,data}
 app.use(errorHandler)
